@@ -61,7 +61,47 @@ public class MainActivity extends Activity {
         });
         root.addView(button);
 
+        TextView usageTitle = new TextView(this);
+        usageTitle.setText("Uso do Muse na semana");
+        usageTitle.setTextColor(Color.WHITE);
+        usageTitle.setTextSize(16);
+        usageTitle.setGravity(Gravity.CENTER);
+        usageTitle.setPadding(0, pad, 0, 0);
+        root.addView(usageTitle);
+
+        TextView usageLabel = new TextView(this);
+        usageLabel.setTextColor(Color.LTGRAY);
+        usageLabel.setGravity(Gravity.CENTER);
+        root.addView(usageLabel);
+
+        android.widget.SeekBar seek = new android.widget.SeekBar(this);
+        seek.setMax(100);
+        seek.setProgress(PoseStore.usagePercent(this));
+        seek.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        usageLabel.setText(PoseStore.usagePercent(this) + "% do limite semanal");
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                usageLabel.setText(progress + "% do limite semanal");
+                if (fromUser) {
+                    PoseStore.setUsagePercent(MainActivity.this, progress);
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar bar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar bar) {
+            }
+        });
+        root.addView(seek);
+
         setContentView(root);
+        PoseService.start(this);
         refresh();
     }
 

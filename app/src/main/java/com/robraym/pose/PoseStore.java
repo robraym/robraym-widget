@@ -23,6 +23,19 @@ public final class PoseStore {
 
     private static final String PREFS = "poses";
     private static final String KEY_INDEX = "index";
+    private static final String KEY_USAGE = "usage_percent";
+
+    /** Uso semanal do Muse (%), ajustável na tela do app. */
+    public static int usagePercent(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getInt(KEY_USAGE, 17);
+    }
+
+    public static void setUsagePercent(Context context, int percent) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putInt(KEY_USAGE, Math.max(0, Math.min(100, percent))).apply();
+        updateWidgets(context);
+    }
 
     private PoseStore() {
     }
@@ -53,6 +66,14 @@ public final class PoseStore {
     public static RemoteViews buildViews(Context context) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_pose);
         views.setImageViewResource(R.id.pose_image, POSES[currentIndex(context)]);
+        int usage = usagePercent(context);
+        StringBuilder bar = new StringBuilder();
+        int filled = Math.round(usage / 10f);
+        for (int i = 0; i < 10; i++) {
+            bar.append(i < filled ? "█" : "░");
+        }
+        views.setTextViewText(R.id.usage_label,
+                "Muse na semana\n" + bar + " " + usage + "%");
 
         // Toque abre o app do Muse; sem ele instalado, abre este app.
         android.content.Intent intent = context.getPackageManager()

@@ -3,6 +3,10 @@
     package="com.robraym.pose">
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <queries>
         <package android:name="com.facebook.aura" />
@@ -35,11 +39,19 @@
                 android:resource="@xml/pose_widget_info" />
         </receiver>
 
+        <service
+            android:name=".PoseService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Escuta o desbloqueio da tela para trocar a pose do widget" />
+        </service>
+
         <receiver
             android:name=".UnlockReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="android.intent.action.USER_PRESENT" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>

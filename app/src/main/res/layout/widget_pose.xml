@@ -11,4 +11,16 @@
         android:layout_height="match_parent"
         android:scaleType="fitCenter"
         android:contentDescription="Robraym" />
+
+    <TextView
+        android:id="@+id/usage_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:gravity="center"
+        android:padding="8dp"
+        android:background="#CC000000"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:text="Muse na semana · 17%" />
 </FrameLayout>
