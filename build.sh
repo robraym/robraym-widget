@@ -15,7 +15,7 @@ rm -rf "$OUT" && mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
   --manifest "$SRC/AndroidManifest.xml" \
   --java "$OUT/gen" \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 6 --version-name 1.5 \
+  --version-code 38 --version-name 4.7 \
   "$OUT/res.zip"
 
 javac -encoding UTF-8 -source 17 -target 17 -cp "$AJAR" -d "$OUT/classes" \

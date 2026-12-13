@@ -1,0 +1,15 @@
+package com.robraym.pose;
+
+/** Quadros da animação de cada pose, extraídos dos vídeos do avatar. */
+public final class Frames {
+    public static final int[][] POSE_FRAMES = {
+        {R.drawable.frame_0_00, R.drawable.frame_0_01, R.drawable.frame_0_02, R.drawable.frame_0_03, R.drawable.frame_0_04, R.drawable.frame_0_05, R.drawable.frame_0_06, R.drawable.frame_0_07, R.drawable.frame_0_08, R.drawable.frame_0_09, R.drawable.frame_0_10, R.drawable.frame_0_11, R.drawable.frame_0_12, R.drawable.frame_0_13, R.drawable.frame_0_14, R.drawable.frame_0_15, R.drawable.frame_0_16, R.drawable.frame_0_17, R.drawable.frame_0_18, R.drawable.frame_0_19, R.drawable.frame_0_20, R.drawable.frame_0_21, R.drawable.frame_0_22, R.drawable.frame_0_23, R.drawable.frame_0_24},
+        {R.drawable.frame_1_00, R.drawable.frame_1_01, R.drawable.frame_1_02, R.drawable.frame_1_03, R.drawable.frame_1_04, R.drawable.frame_1_05, R.drawable.frame_1_06, R.drawable.frame_1_07, R.drawable.frame_1_08, R.drawable.frame_1_09, R.drawable.frame_1_10, R.drawable.frame_1_11, R.drawable.frame_1_12, R.drawable.frame_1_13, R.drawable.frame_1_14, R.drawable.frame_1_15, R.drawable.frame_1_16, R.drawable.frame_1_17, R.drawable.frame_1_18, R.drawable.frame_1_19, R.drawable.frame_1_20, R.drawable.frame_1_21, R.drawable.frame_1_22, R.drawable.frame_1_23, R.drawable.frame_1_24},
+        {R.drawable.frame_2_00, R.drawable.frame_2_01, R.drawable.frame_2_02, R.drawable.frame_2_03, R.drawable.frame_2_04, R.drawable.frame_2_05, R.drawable.frame_2_06, R.drawable.frame_2_07, R.drawable.frame_2_08, R.drawable.frame_2_09, R.drawable.frame_2_10, R.drawable.frame_2_11, R.drawable.frame_2_12, R.drawable.frame_2_13, R.drawable.frame_2_14, R.drawable.frame_2_15, R.drawable.frame_2_16, R.drawable.frame_2_17, R.drawable.frame_2_18, R.drawable.frame_2_19, R.drawable.frame_2_20, R.drawable.frame_2_21, R.drawable.frame_2_22, R.drawable.frame_2_23, R.drawable.frame_2_24},
+        {R.drawable.frame_3_00, R.drawable.frame_3_01, R.drawable.frame_3_02, R.drawable.frame_3_03, R.drawable.frame_3_04, R.drawable.frame_3_05, R.drawable.frame_3_06, R.drawable.frame_3_07, R.drawable.frame_3_08, R.drawable.frame_3_09, R.drawable.frame_3_10, R.drawable.frame_3_11, R.drawable.frame_3_12, R.drawable.frame_3_13, R.drawable.frame_3_14, R.drawable.frame_3_15, R.drawable.frame_3_16, R.drawable.frame_3_17, R.drawable.frame_3_18, R.drawable.frame_3_19, R.drawable.frame_3_20, R.drawable.frame_3_21, R.drawable.frame_3_22, R.drawable.frame_3_23, R.drawable.frame_3_24},
+        {R.drawable.frame_4_00, R.drawable.frame_4_01, R.drawable.frame_4_02, R.drawable.frame_4_03, R.drawable.frame_4_04, R.drawable.frame_4_05, R.drawable.frame_4_06, R.drawable.frame_4_07, R.drawable.frame_4_08, R.drawable.frame_4_09, R.drawable.frame_4_10, R.drawable.frame_4_11, R.drawable.frame_4_12, R.drawable.frame_4_13, R.drawable.frame_4_14, R.drawable.frame_4_15, R.drawable.frame_4_16, R.drawable.frame_4_17, R.drawable.frame_4_18, R.drawable.frame_4_19, R.drawable.frame_4_20, R.drawable.frame_4_21, R.drawable.frame_4_22, R.drawable.frame_4_23, R.drawable.frame_4_24}
+    };
+
+    private Frames() {
+    }
+}

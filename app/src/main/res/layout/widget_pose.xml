@@ -9,18 +9,16 @@
         android:id="@+id/pose_image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_marginTop="54dp"
         android:scaleType="fitCenter"
         android:contentDescription="Robraym" />
 
-    <TextView
-        android:id="@+id/usage_label"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:gravity="center"
-        android:padding="8dp"
-        android:background="#CC000000"
-        android:textColor="#FFFFFF"
-        android:textSize="13sp"
-        android:text="Muse na semana · 17%" />
+    <ImageView
+        android:id="@+id/usage_bar_image"
+        android:layout_width="140dp"
+        android:layout_height="55dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="2dp"
+        android:scaleType="fitCenter"
+        android:contentDescription="Uso semanal do Muse" />
 </FrameLayout>

@@ -55,6 +55,10 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
-
+            <provider
+            android:name=".AvatarProvider"
+            android:authorities="com.robraym.pose.avatar"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

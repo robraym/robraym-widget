@@ -64,12 +64,54 @@ public class PoseService extends Service {
                 if (Intent.ACTION_USER_PRESENT.equals(intent.getAction())) {
                     PoseStore.next(context);
                     UsageFetcher.refresh(context);
+                    animateRings(context);
                 }
             }
         };
         registerReceiver(unlockReceiver,
                 new IntentFilter(Intent.ACTION_USER_PRESENT),
                 Context.RECEIVER_EXPORTED);
+    }
+
+    /** Anima os anéis preenchendo por alguns instantes após o desbloqueio. */
+    private void animateRings(Context context) {
+        org.json.JSONObject cfg = PoseStore.config(context);
+        int ringsMs = cfg.optInt("anim_rings_ms", 2500);
+        int avatarMs = cfg.optInt("anim_ms", 5000);
+        int durationMs = Math.max(ringsMs, avatarMs);
+        if (durationMs <= 0) {
+            PoseStore.animFactor = 1f;
+            PoseStore.updateWidgets(context);
+            return;
+        }
+        android.os.Handler handler =
+                new android.os.Handler(android.os.Looper.getMainLooper());
+        long start = System.currentTimeMillis();
+        Runnable frame = new Runnable() {
+            @Override
+            public void run() {
+                long elapsed = System.currentTimeMillis() - start;
+                float t = elapsed / (float) durationMs;
+                if (t >= 1f) {
+                    PoseStore.animFactor = 1f;
+                    PoseStore.animPose = -1;
+                    PoseStore.updateAnimation(context);
+                    return;
+                }
+                // Avatar mexendo: quadros do vídeo da pose, 10 por segundo.
+                if (cfg.optBoolean("anim_avatar", true) && elapsed < avatarMs) {
+                    PoseStore.animPose = (int) (elapsed / 100);
+                } else {
+                    PoseStore.animPose = -1;
+                }
+                // Anéis na velocidade padrão, independente do avatar.
+                float rt = Math.min(1f, elapsed / (float) ringsMs);
+                PoseStore.animFactor = 1f - (1f - rt) * (1f - rt);
+                PoseStore.updateAnimation(context);
+                handler.postDelayed(this, 100);
+            }
+        };
+        handler.post(frame);
     }
 
     @Override
