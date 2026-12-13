@@ -4,7 +4,7 @@
   "color_usage": "#00E5FF",
   "label_cycle": "ciclo",
   "label_usage": "uso",
-  "mode": "legend_right",
+  "mode": "bars",
   "scale": 1.0,
   "show_days": true,
   "anim_ms": 5000,
