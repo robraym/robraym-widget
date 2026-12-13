@@ -1,1 +1,1 @@
-{"avatar_top_margin": 54, "color_cycle": "#FFD54F", "color_usage": "#00E5FF", "label_cycle": "ciclo", "label_usage": "uso", "mode": "legend_right", "scale": 1.0, "show_days": true, "anim_ms": 2500}
+{"avatar_top_margin": 54, "color_cycle": "#FFD54F", "color_usage": "#00E5FF", "label_cycle": "ciclo", "label_usage": "uso", "mode": "legend_right", "scale": 1.0, "show_days": true, "anim_ms": 2500, "anim_avatar": true}
