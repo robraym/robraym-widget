@@ -10,5 +10,6 @@
   "anim_ms": 5000,
   "anim_avatar": true,
   "anim_rings_ms": 2500,
-  "legend_font_size": 100
+  "legend_font_size": 100,
+  "chart_scale": 100
 }
