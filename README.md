@@ -1,16 +1,27 @@
 # Robraym Poses
 
-Widget Android em Java que muda a pose do avatar Robraym a cada desbloqueio
-do celular. Tocar no widget abre o app do Muse (`com.facebook.aura`).
+Widget Android em Java (pacote `com.robraym.pose`) que muda a pose do avatar
+a cada desbloqueio do celular, com animação breve só no desbloqueio.
+Tocar no widget abre o app do Muse (`com.facebook.aura`).
 
-## Como funciona
+Versão atual: **6.3** (versionCode 54).
 
-- `UnlockReceiver` escuta `ACTION_USER_PRESENT` (dispara a cada desbloqueio)
-  e avança o índice da pose em `SharedPreferences`.
-- `PoseStore` guarda as cinco poses e atualiza os widgets via `RemoteViews`,
-  reaplicando o `PendingIntent` de toque a cada atualização.
-- `PoseWidgetProvider` é o `AppWidgetProvider` do widget.
-- `MainActivity` mostra a pose atual e um botão para avançar manualmente.
+## O que tem no app
+
+- Um único APK serve para duas pessoas: o app identifica a foto de avatar
+  escolhida e anima as poses correspondentes.
+  - Robraym: 9 poses (bola de energia, digitando, estrela, acordando,
+    parado, acenando, café, comemorando e praia), 75 quadros cada a 15 fps.
+  - Chuchuzinho (marshmallow rosinha): 11 poses, 75 quadros cada a 15 fps.
+- Indicador de uso/ciclo semanal do Muse (barras finas acima do avatar),
+  lido de um `usage.json` no Google Drive de cada pessoa — cada um com o
+  seu arquivo, configurado no campo "Arquivo de uso" do app.
+- Legenda mostra a reserva de tokens adicionais quando houver
+  (ex.: `96% +1B`).
+- Fonte da legenda e espessura das barras configuráveis no app, sem
+  precisar atualizar; negrito opcional.
+- Autoatualização via Google Drive: o app confere `version.json` a cada
+  desbloqueio e avisa quando há versão nova.
 
 ## Compilar
 
@@ -22,10 +33,17 @@ JAVA_HOME=/caminho/do/jdk17 ANDROID_SDK=/caminho/do/android-sdk ./build.sh
 
 Requer JDK 17 e Android SDK com `platforms/android-34` e
 `build-tools/34.0.0`. Gera `robraym-poses.apk` (minSdk 26, targetSdk 34).
+A assinatura usa a `debug.keystore` local (não versionada); para atualizar
+por cima de uma instalação existente, assine sempre com a mesma chave.
+
+> Nota: os quadros de animação (`app/src/main/res/drawable-nodpi/*.jpg`)
+> e as imagens das poses são arquivos binários e não estão neste
+> repositório; o código-fonte completo está aqui, mas compilar exige os
+> quadros gerados a partir dos vídeos originais.
 
 ## Instalar
 
 1. Instale o APK e abra o app uma vez.
-2. Adicione o widget "Robraym" na tela inicial.
+2. Adicione o widget "Robraym Poses" na tela inicial.
 3. Se parar de trocar de pose, deixe a bateria do app em "Sem restrições"
-   (otimização do Samsung pode segurar o receiver).
+   (a otimização do Samsung pode segurar o receiver).

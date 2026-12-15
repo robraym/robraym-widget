@@ -14,11 +14,16 @@ public final class PoseStore {
             R.drawable.pose_digitando,
             R.drawable.pose_estrela,
             R.drawable.pose_acordando,
-            R.drawable.pose_parado
+            R.drawable.pose_parado,
+            R.drawable.pose_acenando,
+            R.drawable.pose_cafe,
+            R.drawable.pose_comemorando,
+            R.drawable.pose_praia
     };
 
     public static final String[] NOMES = {
-            "Bola de energia", "Digitando", "Estrela", "Acordando", "Parado"
+            "Bola de energia", "Digitando", "Estrela", "Acordando", "Parado",
+            "Acenando", "Tomando café", "Comemorando", "Praia"
     };
 
     private static final String PREFS = "poses";
@@ -42,14 +47,40 @@ public final class PoseStore {
     }
 
     public static void setUsage(Context context, int percent, String resetIso) {
+        setUsage(context, percent, resetIso, null, null);
+    }
+
+    /**
+     * Grava uso semanal e, se houver, a reserva de tokens adicionais
+     * (ex.: additional_label "1B"). Sem adicional, limpa os campos para
+     * a legenda voltar a mostrar só o percentual.
+     */
+    public static void setUsage(Context context, int percent, String resetIso,
+                                Integer additionalPercent, String additionalLabel) {
         SharedPreferences.Editor editor = context
                 .getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putInt(KEY_USAGE, Math.max(0, Math.min(100, percent)));
         if (resetIso != null) {
             editor.putString("reset_iso", resetIso);
         }
+        if (additionalLabel != null && !additionalLabel.isEmpty()) {
+            editor.putString("additional_label", additionalLabel);
+            editor.putInt("additional_percent",
+                    additionalPercent == null ? 0
+                            : Math.max(0, Math.min(100, additionalPercent)));
+        } else {
+            editor.remove("additional_label");
+            editor.remove("additional_percent");
+        }
         editor.apply();
         updateWidgets(context);
+    }
+
+    /** Sufixo da legenda quando há reserva adicional, ex.: " +1B". */
+    public static String additionalSuffix(Context context) {
+        String label = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString("additional_label", null);
+        return (label == null || label.isEmpty()) ? "" : " +" + label;
     }
 
     /** Instante da renovação em millis, ou 0 se desconhecido. */
@@ -94,11 +125,35 @@ public final class PoseStore {
     public static org.json.JSONObject config(Context context) {
         String json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .getString("config_json", "{}");
+        org.json.JSONObject cfg;
         try {
-            return new org.json.JSONObject(json);
+            cfg = new org.json.JSONObject(json);
         } catch (Exception e) {
-            return new org.json.JSONObject();
+            cfg = new org.json.JSONObject();
         }
+        // Padrões de instalação/atualização: fonte e gráfico em 100%,
+        // independentes um do outro, legenda sem negrito, barras finas.
+        try {
+            if (!cfg.has("legend_font_size")) cfg.put("legend_font_size", 100);
+            if (!cfg.has("chart_scale")) cfg.put("chart_scale", 100);
+            if (!cfg.has("legend_bold")) cfg.put("legend_bold", false);
+            if (!cfg.has("mode")) cfg.put("mode", "bars");
+            // Migra tons antigos para os corrigidos da v5.9.
+            if ("#4A148C".equalsIgnoreCase(cfg.optString("color_usage", ""))) {
+                cfg.put("color_usage", "#6A1B9A");
+            }
+            if ("#4A148C".equalsIgnoreCase(cfg.optString("color_cycle", ""))) {
+                cfg.put("color_cycle", "#6A1B9A");
+            }
+            if ("#AD1457".equalsIgnoreCase(cfg.optString("color_usage", ""))) {
+                cfg.put("color_usage", "#C2185B");
+            }
+            if ("#AD1457".equalsIgnoreCase(cfg.optString("color_cycle", ""))) {
+                cfg.put("color_cycle", "#C2185B");
+            }
+        } catch (Exception ignored) {
+        }
+        return cfg;
     }
 
     private PoseStore() {
@@ -109,9 +164,26 @@ public final class PoseStore {
         return prefs.getInt(KEY_INDEX, 0) % POSES.length;
     }
 
-    /** Avança para a próxima pose e atualiza os widgets. Retorna o novo índice. */
+    /** Pose atual do amigo (rotação própria, 6 poses). */
+    public static int currentFriendIndex(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return prefs.getInt("friend_index", 0) % FriendFrames.POSE_FRAMES.length;
+    }
+
+    /**
+     * Avança para a próxima pose e atualiza os widgets. Se a foto escolhida
+     * for a do amigo, avança a rotação dele; senão, a do Robraym.
+     * Retorna o novo índice.
+     */
     public static int next(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (customAvatar(context) != null && isFriendAvatar(context)) {
+            int index = (prefs.getInt("friend_index", 0) + 1)
+                    % FriendFrames.POSE_FRAMES.length;
+            prefs.edit().putInt("friend_index", index).apply();
+            updateWidgets(context);
+            return index;
+        }
         int index = (prefs.getInt(KEY_INDEX, 0) + 1) % POSES.length;
         prefs.edit().putInt(KEY_INDEX, index).apply();
         updateWidgets(context);
@@ -179,12 +251,89 @@ public final class PoseStore {
                 files[index % files.length].getAbsolutePath());
     }
 
+    /**
+     * Identifica se a foto de perfil escolhida é o avatar do amigo
+     * (marshmallow rosinha), comparando uma assinatura visual simples
+     * (dHash 16x16) com a imagem de referência e com o primeiro quadro
+     * da animação dele. Assim o mesmo APK serve para os dois: sem foto
+     * personalizada anima as poses do Robraym; com a foto do amigo,
+     * anima os quadros dele.
+     */
+    public static boolean isFriendAvatar(Context context) {
+        java.io.File file = customAvatarFile(context);
+        if (!file.exists()) {
+            return false;
+        }
+        android.content.SharedPreferences prefs =
+                context.getSharedPreferences("pose", Context.MODE_PRIVATE);
+        String stamp = file.length() + ":" + file.lastModified();
+        if (stamp.equals(prefs.getString("avatar_stamp", ""))) {
+            return prefs.getBoolean("avatar_is_friend", false);
+        }
+        boolean friend = false;
+        android.graphics.Bitmap avatar = customAvatar(context);
+        if (avatar != null) {
+            long[] hash = dHash(avatar);
+            int[] refs = {R.drawable.friend_ref, R.drawable.friend_00};
+            for (int ref : refs) {
+                android.graphics.Bitmap refBmp = android.graphics.BitmapFactory
+                        .decodeResource(context.getResources(), ref);
+                if (refBmp != null && hashDistance(hash, dHash(refBmp)) <= 48) {
+                    friend = true;
+                    break;
+                }
+            }
+        }
+        prefs.edit().putString("avatar_stamp", stamp)
+                .putBoolean("avatar_is_friend", friend).apply();
+        return friend;
+    }
+
+    /** Assinatura visual: brilho médio de cada célula de uma grade 16x16. */
+    private static long[] dHash(android.graphics.Bitmap bmp) {
+        android.graphics.Bitmap small = android.graphics.Bitmap
+                .createScaledBitmap(bmp, 16, 16, true);
+        long[] cells = new long[256];
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                int px = small.getPixel(x, y);
+                cells[y * 16 + x] = (android.graphics.Color.red(px) * 299L
+                        + android.graphics.Color.green(px) * 587L
+                        + android.graphics.Color.blue(px) * 114L) / 1000;
+            }
+        }
+        return cells;
+    }
+
+    /** Distância entre assinaturas: células com brilho bem diferente. */
+    private static int hashDistance(long[] a, long[] b) {
+        int diff = 0;
+        for (int i = 0; i < 256; i++) {
+            if (Math.abs(a[i] - b[i]) > 28) {
+                diff++;
+            }
+        }
+        return diff;
+    }
+
     /** Aplica a foto do widget: quadro animado, avatar personalizado ou pose. */
     public static void applyPoseImage(Context context, RemoteViews views) {
+        android.graphics.Bitmap avatar = customAvatar(context);
         if (animPose >= 0) {
+            if (avatar != null && isFriendAvatar(context)) {
+                int[] friendFrames =
+                        FriendFrames.POSE_FRAMES[currentFriendIndex(context)];
+                views.setImageViewResource(R.id.pose_image,
+                        friendFrames[animPose % friendFrames.length]);
+                return;
+            }
             android.graphics.Bitmap frame = customFrame(context, animPose);
             if (frame != null) {
                 views.setImageViewBitmap(R.id.pose_image, frame);
+                return;
+            }
+            if (avatar != null) {
+                views.setImageViewBitmap(R.id.pose_image, avatar);
                 return;
             }
             int[] frames = Frames.POSE_FRAMES[currentIndex(context)];
@@ -192,8 +341,11 @@ public final class PoseStore {
                     frames[animPose % frames.length]);
             return;
         }
-        android.graphics.Bitmap avatar = customAvatar(context);
-        if (avatar != null) {
+        if (avatar != null && isFriendAvatar(context)) {
+            // Parado entre animações: primeiro quadro da pose atual dele.
+            views.setImageViewResource(R.id.pose_image,
+                    FriendFrames.POSE_FRAMES[currentFriendIndex(context)][0]);
+        } else if (avatar != null) {
             views.setImageViewBitmap(R.id.pose_image, avatar);
         } else {
             views.setImageViewResource(R.id.pose_image, POSES[currentIndex(context)]);
@@ -205,6 +357,18 @@ public final class PoseStore {
         boolean light = isLightTheme(context, config(context));
         views.setInt(R.id.widget_root, "setBackgroundColor",
                 light ? android.graphics.Color.WHITE : android.graphics.Color.BLACK);
+        try {
+            String version = context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(), 0).versionName;
+            views.setTextViewText(R.id.version_label, "v" + version);
+        } catch (Exception ignored) {
+        }
+        views.setInt(R.id.version_label, "setBackgroundColor",
+                light ? android.graphics.Color.argb(160, 255, 255, 255)
+                        : android.graphics.Color.argb(160, 0, 0, 0));
+        views.setTextColor(R.id.version_label,
+                light ? android.graphics.Color.rgb(110, 110, 110)
+                        : android.graphics.Color.rgb(138, 138, 138));
         applyPoseImage(context, views);
         org.json.JSONObject cfg = config(context);
         views.setImageViewBitmap(R.id.usage_bar_image,
@@ -252,13 +416,26 @@ public final class PoseStore {
                 : android.graphics.Color.rgb(200, 220, 240);
 
         float cycle = 0f;
-        long days = -1;
+        String remainingText = "--";
         String resetText = "";
         if (resetMillis > 0) {
             long week = 7L * 24 * 60 * 60 * 1000;
             long now = System.currentTimeMillis();
             cycle = Math.max(0f, Math.min(1f, (float) (now - (resetMillis - week)) / week));
-            days = Math.max(0, (long) Math.ceil((resetMillis - now) / 86400000.0));
+            // Tempo restante completo, sem arredondar: "3d 3h30".
+            long remainingMin = Math.max(0, (resetMillis - now) / 60000L);
+            long remDays = remainingMin / (24 * 60);
+            long remHours = (remainingMin % (24 * 60)) / 60;
+            long remMins = remainingMin % 60;
+            if (remDays > 0) {
+                remainingText = remDays + "d " + remHours + "h"
+                        + String.format(java.util.Locale.US, "%02d", remMins);
+            } else if (remHours > 0) {
+                remainingText = remHours + "h"
+                        + String.format(java.util.Locale.US, "%02d", remMins);
+            } else {
+                remainingText = remMins + "min";
+            }
             resetText = new java.text.SimpleDateFormat("dd/MM", java.util.Locale.US)
                     .format(new java.util.Date(resetMillis));
         }
@@ -267,9 +444,8 @@ public final class PoseStore {
         cycle = cycle * anim;
         lightTrack = light ? android.graphics.Color.argb(50, 0, 0, 0)
                 : android.graphics.Color.argb(60, 255, 255, 255);
-        String cycleValue = showDays
-                ? (days >= 0 ? days + (days == 1 ? " dia" : " dias") : "--")
-                : resetText;
+        String cycleValue = showDays ? remainingText : resetText;
+        String pctText = shownPercent + "%" + additionalSuffix(context);
 
         android.graphics.Paint paint = new android.graphics.Paint(
                 android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -291,7 +467,7 @@ public final class PoseStore {
             paint.setColor(colorUsage);
             canvas.drawText(labelUsage, 40f, 72f, paint);
             paint.setColor(textMain);
-            String pct = shownPercent + "%";
+            String pct = pctText;
             canvas.drawText(pct, width - 40f - paint.measureText(pct), 72f, paint);
             paint.setColor(lightTrack);
             canvas.drawRoundRect(40, 92, width - 40, 92 + barH, barH / 2, barH / 2, paint);
@@ -328,7 +504,7 @@ public final class PoseStore {
             paint.setFakeBoldText(cfg.optBoolean("legend_bold", false));
             paint.setTextSize(84f);
             paint.setColor(textMain);
-            String text = shownPercent + "%";
+            String text = pctText;
             canvas.drawText(text, (size - paint.measureText(text)) / 2f,
                     size / 2f + 2f, paint);
             paint.setFakeBoldText(false);
@@ -354,7 +530,7 @@ public final class PoseStore {
             paint.setFakeBoldText(cfg.optBoolean("legend_bold", false));
             paint.setTextSize(72f);
             paint.setColor(textMain);
-            String text = shownPercent + "% · " + cycleValue;
+            String text = pctText + " · " + cycleValue;
             canvas.drawText(text, 180f, height / 2f + 26f, paint);
             return bitmap;
         }
@@ -370,7 +546,7 @@ public final class PoseStore {
             paint.setFakeBoldText(cfg.optBoolean("legend_bold", false));
             paint.setTextSize(58f);
             paint.setColor(textMain);
-            canvas.drawText(labelUsage + " " + shownPercent + "%", 48f, 96f, paint);
+            canvas.drawText(labelUsage + " " + pctText, 48f, 96f, paint);
             paint.setColor(colorCycle);
             String right = labelCycle + " " + cycleValue;
             canvas.drawText(right, width - 48f - paint.measureText(right), 96f, paint);
@@ -409,7 +585,7 @@ public final class PoseStore {
         paint.setColor(textMain);
         canvas.drawText(labelUsage, labelX, 92f + 22f * fontScale, paint);
         paint.setColor(colorUsage);
-        canvas.drawText(shownPercent + "%", valueX, 92f + 22f * fontScale, paint);
+        canvas.drawText(pctText, valueX, 92f + 22f * fontScale, paint);
         paint.setColor(colorCycle);
         canvas.drawCircle(340f, 208f, dotR, paint);
         paint.setColor(textMain);

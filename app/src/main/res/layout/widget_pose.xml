@@ -21,4 +21,17 @@
         android:layout_marginTop="2dp"
         android:scaleType="fitCenter"
         android:contentDescription="Uso semanal do Muse" />
+    <TextView
+        android:id="@+id/version_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="6dp"
+        android:textColor="#8A8A8A"
+        android:textSize="11sp"
+        android:paddingStart="5dp"
+        android:paddingEnd="5dp"
+        android:paddingTop="1dp"
+        android:paddingBottom="1dp" />
 </FrameLayout>

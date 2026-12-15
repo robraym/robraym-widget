@@ -20,13 +20,16 @@ public class AvatarProvider extends ContentProvider {
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode)
             throws FileNotFoundException {
-        File file = PoseStore.customAvatarFile(getContext());
+        File file = uri.getPath() != null && uri.getPath().endsWith("update.apk")
+                ? new File(getContext().getFilesDir(), "update.apk")
+                : PoseStore.customAvatarFile(getContext());
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
     @Override
     public String getType(Uri uri) {
-        return "image/png";
+        return uri.getPath() != null && uri.getPath().endsWith("update.apk")
+                ? "application/vnd.android.package-archive" : "image/png";
     }
 
     @Override

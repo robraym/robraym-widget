@@ -26,19 +26,40 @@ public class MainActivity extends Activity {
     private TextView label;
     private JSONObject cfg;
     private boolean loading = true;
+    private Button updateButton;
+    private JSONObject latestVersion;
 
     private static final String[] MODES = {
             "bars", "legend_right", "ring_center", "pill_top", "bar_bottom"};
     private static final String[] MODE_NAMES = {
-            "Legenda ao lado", "Anel central", "Pílula no topo", "Barra embaixo"};
+            "Barras finas", "Legenda ao lado", "Anel central",
+            "Pílula no topo", "Barra embaixo"};
     private static final String[] COLOR_NAMES = {
-            "Azul-ciano", "Amarelo", "Verde", "Rosa", "Laranja", "Branco"};
+            "Azul-ciano", "Amarelo", "Verde", "Rosa", "Laranja", "Branco",
+            "Azul", "Azul-escuro", "Roxo", "Violeta", "Magenta", "Vermelho",
+            "Coral", "Dourado", "Verde-lima", "Turquesa", "Cinza", "Preto",
+            "Azul-marinho", "Verde-escuro", "Vermelho-escuro", "Roxo-escuro",
+            "Marrom", "Bordô", "Verde-oliva", "Petróleo", "Grafite",
+            "Rosa-escuro", "Laranja-escuro", "Amarelo-escuro"};
     private static final String[] COLORS = {
-            "#00E5FF", "#FFD54F", "#69F0AE", "#FF80AB", "#FFAB40", "#FFFFFF"};
+            "#00E5FF", "#FFD54F", "#69F0AE", "#FF80AB", "#FFAB40", "#FFFFFF",
+            "#448AFF", "#1565C0", "#7C4DFF", "#B388FF", "#FF40FF", "#FF5252",
+            "#FF7F50", "#FFC400", "#C6FF00", "#1DE9B6", "#9E9E9E", "#212121",
+            "#0D2A54", "#1B5E20", "#B71C1C", "#6A1B9A",
+            "#5D4037", "#6A0F2B", "#556B2F", "#004D40", "#37474F",
+            "#C2185B", "#E65100", "#F9A825"};
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Sem pedir a permissão em tempo de execução, o Android mantém
+        // as notificações desligadas e o aviso de atualização nunca aparece.
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{
+                    android.Manifest.permission.POST_NOTIFICATIONS}, 43);
+        }
         cfg = PoseStore.config(this);
 
         LinearLayout root = new LinearLayout(this);
@@ -48,7 +69,13 @@ public class MainActivity extends Activity {
         int pad = (int) (24 * getResources().getDisplayMetrics().density);
         root.setPadding(pad, pad, pad, pad);
 
-        root.addView(text("Robraym Poses", 24, Color.WHITE, Gravity.CENTER));
+        String installedVersion = "";
+        try {
+            installedVersion = " v" + getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
+        root.addView(text("Robraym Poses" + installedVersion, 24, Color.WHITE, Gravity.CENTER));
         root.addView(text("A cada desbloqueio, a pose muda e o indicador anima.",
                 14, Color.LTGRAY, Gravity.CENTER));
 
@@ -68,6 +95,17 @@ public class MainActivity extends Activity {
             refresh();
         });
         root.addView(next);
+
+        updateButton = new Button(this);
+        updateButton.setText("Verificar atualização");
+        updateButton.setOnClickListener(v -> {
+            if (latestVersion != null) {
+                startUpdate();
+            } else {
+                checkUpdate(true);
+            }
+        });
+        root.addView(updateButton);
 
         root.addView(text("Ajustes do widget", 20, Color.WHITE, Gravity.CENTER));
 
@@ -114,7 +152,7 @@ public class MainActivity extends Activity {
         root.addView(edit("label_cycle", "ciclo"));
 
         Switch showDays = new Switch(this);
-        showDays.setText("Mostrar ciclo em dias (desligado: mostra a data)");
+        showDays.setText("Mostrar tempo restante do ciclo (desligado: mostra a data)");
         showDays.setTextColor(Color.WHITE);
         showDays.setChecked(cfg.optBoolean("show_days", true));
         showDays.setOnCheckedChangeListener((button, checked) -> {
@@ -200,6 +238,21 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(font);
+
+        Switch legendBold = new Switch(this);
+        legendBold.setText("Legendas em negrito");
+        legendBold.setTextColor(Color.WHITE);
+        legendBold.setChecked(cfg.optBoolean("legend_bold", false));
+        legendBold.setOnCheckedChangeListener((button, checked) -> {
+            if (!loading) {
+                try {
+                    cfg.put("legend_bold", checked);
+                } catch (Exception ignored) {
+                }
+                save();
+            }
+        });
+        root.addView(legendBold);
 
         TextView chartLabel = text("", 14, Color.LTGRAY, Gravity.START);
         root.addView(chartLabel);
@@ -288,6 +341,47 @@ public class MainActivity extends Activity {
         UsageFetcher.refresh(this);
         refresh();
         loading = false;
+        checkUpdate(getIntent().getBooleanExtra("auto_update", false));
+    }
+
+    private void checkUpdate(boolean installIfAvailable) {
+        updateButton.setText("Verificando atualização…");
+        UpdateChecker.check(this, (version, available) -> runOnUiThread(() -> {
+            if (available && version != null) {
+                latestVersion = version;
+                updateButton.setText("Atualizar para a v"
+                        + version.optString("version_name", ""));
+                if (installIfAvailable) {
+                    startUpdate();
+                }
+            } else if (version == null) {
+                latestVersion = null;
+                updateButton.setText("Verificar atualização (não consegui consultar o Drive)");
+            } else {
+                latestVersion = null;
+                updateButton.setText("Verificar atualização (você está na última: v"
+                        + version.optString("version_name", "") + ")");
+            }
+        }));
+    }
+
+    private void startUpdate() {
+        if (latestVersion == null) {
+            return;
+        }
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            android.widget.Toast.makeText(this,
+                    "Permita instalar apps do Robraym Poses e toque em atualizar de novo.",
+                    android.widget.Toast.LENGTH_LONG).show();
+            startActivity(new android.content.Intent(
+                    android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    android.net.Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        updateButton.setText("Baixando do Drive…");
+        UpdateChecker.downloadAndInstall(this, latestVersion,
+                () -> runOnUiThread(() -> updateButton.setText(
+                        "Falhou o download — tocar para tentar de novo")));
     }
 
     private TextView text(String value, int sizeSp, int color, int gravity) {
@@ -411,7 +505,11 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         android.graphics.Bitmap avatar = PoseStore.customAvatar(this);
-        if (avatar != null) {
+        if (avatar != null && PoseStore.isFriendAvatar(this)) {
+            int index = PoseStore.currentFriendIndex(this);
+            image.setImageResource(FriendFrames.POSE_FRAMES[index][0]);
+            label.setText(FriendFrames.NOMES[index]);
+        } else if (avatar != null) {
             image.setImageBitmap(avatar);
             label.setText("Meu avatar");
         } else {

@@ -22,11 +22,16 @@ public final class UsageFetcher {
     private static final Pattern PERCENT = Pattern.compile("\"percent\"\\s*:\\s*(\\d+)");
     private static final Pattern RESET =
             Pattern.compile("\"reset\"\\s*:\\s*\"([^\"]+)\"");
+    private static final Pattern ADDITIONAL_PERCENT =
+            Pattern.compile("\"additional_percent\"\\s*:\\s*(\\d+)");
+    private static final Pattern ADDITIONAL_LABEL =
+            Pattern.compile("\"additional_label\"\\s*:\\s*\"([^\"]+)\"");
 
     private UsageFetcher() {
     }
 
     public static void refresh(Context context) {
+        UpdateChecker.checkAndNotify(context);
         Context app = context.getApplicationContext();
         new Thread(() -> {
             try {
@@ -43,9 +48,14 @@ public final class UsageFetcher {
                 }
                 Matcher matcher = PERCENT.matcher(body);
                 Matcher reset = RESET.matcher(body);
+                Matcher addPercent = ADDITIONAL_PERCENT.matcher(body);
+                Matcher addLabel = ADDITIONAL_LABEL.matcher(body);
                 if (matcher.find()) {
                     PoseStore.setUsage(app, Integer.parseInt(matcher.group(1)),
-                            reset.find() ? reset.group(1) : null);
+                            reset.find() ? reset.group(1) : null,
+                            addPercent.find()
+                                    ? Integer.parseInt(addPercent.group(1)) : null,
+                            addLabel.find() ? addLabel.group(1) : null);
                 }
             } catch (Exception ignored) {
                 // Sem rede ou arquivo indisponível: mantém o último valor.

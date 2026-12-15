@@ -37,18 +37,20 @@ public class PoseService extends Service {
 
         NotificationManager manager = getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(
-                "pose", "Troca de pose", NotificationManager.IMPORTANCE_MIN));
+                "pose_min", "Troca de pose", NotificationManager.IMPORTANCE_MIN));
 
         PendingIntent openApp = PendingIntent.getActivity(
                 this, 0, new Intent(this, MainActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        Notification notification = new Notification.Builder(this, "pose")
+        Notification notification = new Notification.Builder(this, "pose_min")
                 .setContentTitle("Robraym Poses ativo")
                 .setContentText("A pose muda a cada desbloqueio")
                 .setSmallIcon(R.drawable.pose_bola)
                 .setContentIntent(openApp)
                 .setOngoing(true)
+                .setShowWhen(false)
+                .setVisibility(Notification.VISIBILITY_SECRET)
                 .build();
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -98,9 +100,9 @@ public class PoseService extends Service {
                     PoseStore.updateAnimation(context);
                     return;
                 }
-                // Avatar mexendo: quadros do vídeo da pose, 10 por segundo.
+                // Avatar mexendo: quadros do vídeo da pose, 15 por segundo.
                 if (cfg.optBoolean("anim_avatar", true) && elapsed < avatarMs) {
-                    PoseStore.animPose = (int) (elapsed / 100);
+                    PoseStore.animPose = (int) (elapsed * 15 / 1000);
                 } else {
                     PoseStore.animPose = -1;
                 }
@@ -108,7 +110,7 @@ public class PoseService extends Service {
                 float rt = Math.min(1f, elapsed / (float) ringsMs);
                 PoseStore.animFactor = 1f - (1f - rt) * (1f - rt);
                 PoseStore.updateAnimation(context);
-                handler.postDelayed(this, 100);
+                handler.postDelayed(this, 66);
             }
         };
         handler.post(frame);
